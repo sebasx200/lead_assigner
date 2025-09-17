@@ -5,7 +5,7 @@ logging.basicConfig(level=logging.INFO)
 
 SCHEMA = "company_schema"
 
-MAX_LOAD = 3  # max number leads per sales_agent
+MAX_LOAD = 5  # max number leads per sales_agent
 
 def fetch_unassigned_leads(conn, limit=50):
     """Fetches leads without an assigned sales agent"""
@@ -68,7 +68,7 @@ def process_batch(limit=50):
     conn = get_connection()
     try:
         leads = fetch_unassigned_leads(conn, limit)
-        logging.info(f"Encontrados {len(leads)} leads no asignados")
+        logging.info(f"Unassigned {len(leads)} leads found")
 
         assigned_count = 0
         skipped_count = 0
@@ -91,7 +91,9 @@ def process_batch(limit=50):
 
             chosen_agent = min(eligible_agents, key=lambda a: (loads[a], a))
             assign_lead(conn, lead_id, chosen_agent, business_line_id)
+            logging.info("\n" + "-"*40)
             logging.info(f"Lead {lead_id} assigned to agent {chosen_agent} (current load={loads[chosen_agent]})")
+            logging.info("-"*40 + "\n") 
             assigned_count += 1
 
         conn.commit()
@@ -107,13 +109,13 @@ if __name__ == "__main__":
     conn = get_connection()
 
     # loggin for test
-    print("👉 Unassigned leads:")
+    print("Unassigned leads:")
     print(fetch_unassigned_leads(conn))
 
-    print("👉 Active agents in business line 1:")
+    print("Active agents in business line 1:")
     print(find_active_agents(conn, 1))
 
-    print("👉 Loads of RE001 and IN001:")
+    print("Loads of RE001 and IN001:")
     print(get_agent_loads(conn, ['RE001', 'IN001']))
 
     process_batch(limit=20)
