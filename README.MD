@@ -4,7 +4,14 @@
 
 ---
 
-**Database used:** PostgreSQL 16:bullseye
+### Tools & Technologies
+
+- **Database used:** PostgreSQL 16:bullseye
+- **Python version:** Python 3.12.3
+- **ORM/Database Library:** psycopg2-binary
+- **Data Generation:** Faker
+- **Containerization:** Docker & Docker Compose
+- **Environment Management:** Python virtual environments (venv)
 
 ---
 
@@ -13,20 +20,70 @@ A small system to assign incoming leads to sales agents across multiple business
 ## 📦 Deliverables for the technical test
 
 - `/db/schema.sql` — DDL (database schema with tables, constraints, sequences, drops).
-- `/db/data.sql` — Optional seed data for testing with deletions and inserts.
 - `/src/assigner.py` — Python assignment logic under work load balancing.
+- `/src/simulator.py` — Python script to simulate lead generation and assignment.
 - `README.md` — this document: assumptions, design choices, setup, run/stop instructions, queries, and optional seed data.
+
+- [Database Explanation (Part 1)](#🗄️--database-explanation)
+- [Lead Assignment Script (Part 2)](#⚙️--lead-assignment-script)
+- [Lead Simulation Script (Part 3)](#⚙️--lead-simulation-script)
 
 ---
 
 ## 📦 Another essential files.
 
+- `/db/seed_data.sql` — optional seed data for testing with deletions and inserts.
 - `/db/database.py` — to handle database connections and queries.
 - `docker-compose.yml` — to set up the PostgreSQL database and run the DDL script to create the schema.
 - `.gitignore` — to ignore unnecessary files.
 - `requirements.txt` — to list Python dependencies.
 
 ---
+
+## 🛠️ Setup & Run Instructions
+
+### Prerequisites
+
+- Install [Docker](https://docs.docker.com/get-docker/) and [Docker Compose](https://docs.docker.com/compose/install/).
+- Install [Python 3.12+](https://www.python.org/downloads/) and [pip](https://pip.pypa.io/en/stable/installation/) if not already installed.
+
+### Steps
+
+1. **Clone the repository:**
+   ```bash
+   git clone <repository_url>
+   cd <repository_directory>
+   ```
+2. **Set up the .env file:**
+   Create a `.env` file in the root directory with the following content:
+   ```env
+   DB_HOST=your_host
+   DB_PORT=your_port
+   DB_NAME=your_database
+   DB_USER=your_username
+   DB_PASSWORD=your_password
+   ```
+   replace `your_host`, `your_port`, `your_database`, `your_username`, and `your_password` with your actual PostgreSQL credentials.
+3. **Start the PostgreSQL database using Docker Compose:**
+   ```bash
+   docker-compose up -d
+   ```
+   This will set up a PostgreSQL container and run the DDL script to create the schema, also it inserts the optional seed data.
+4. **Create and activate a Python virtual environment:**
+   ```bash
+    python3 -m venv venv
+    source venv/bin/activate  # On Windows use `venv\Scripts\activate`
+   ```
+5. **Install Python dependencies:**
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+   Note: If you encounter issues with `psycopg2-binary`, ensure you have the necessary build tools installed on your system.
+
+   Now you are ready to run the scripts.
+   You can check how to run them in the respective sections below.
 
 ## ⚙️ Assumptions for Lead Assignment
 
@@ -75,14 +132,27 @@ Warnings are logged for exceptional cases (no agents, max load reached), ensurin
 ```plaintext
 ├── db/
 │ └── schema.sql
+│ └── seed_data.sql # optional seed data
+│ └── database.py # to handle DB connection
 ├── src/
 │ └── assigner.py
+│ └── simulator.py
+│ └── test.py # optional for testing
+├── .gitignore
+├── docker-compose.yml
+├── requirements.txt # Python dependencies
 └── README.md
 ```
 
 ---
 
-## 🗄️ Database Explanation
+<a name="database-explanation"></a>
+
+### 🗄️ -Database Explanation
+
+### 🗄️ Database Model
+
+![Database ER Diagram](db/lead_assignment_db.png)
 
 - ### 🔹 Schema creation
 
@@ -307,7 +377,9 @@ This section is divided into smaller logical blocks for clarity and maintainabil
 ✅ **Summary:**  
 By splitting the schema into **sequences, primary keys, foreign keys, NOT NULL, and UNIQUE constraints**, the script is modular, easier to maintain, and enforces **data integrity at multiple levels**. This structure also improves readability for developers and ensures consistency during schema evolution.
 
-## ⚙️ Lead Assignment Script Overview
+<a name="lead-assignment-script"></a>
+
+### ⚙️ -Lead Assignment Script
 
 - `/src/assigner.py` — Python assignment logic under work load balancing.
 
@@ -315,6 +387,15 @@ This script is responsible for **automatically assigning unassigned leads to act
 The explanation is broken down into logical blocks for clarity and maintainability.
 
 ---
+
+### How to Run
+
+- Ensure the PostgreSQL database is running and accessible.
+- Make sure the virtual environment is activated and dependencies are installed.
+- Run the script directly:
+  ```bash
+  python -m src.assigner
+  ```
 
 ### 🔹 Configuration & Constants
 
@@ -406,3 +487,106 @@ Purpose: ensures **fair, efficient, and auditable assignment** of leads in batch
 ✅ **Summary:**  
 This script automates lead assignment by combining **agent activity, business line relevance, and load balancing**.  
 Logging and transactional handling provide **visibility and reliability**, ensuring consistent and fair lead distribution.
+
+<a name="lead-simulation-script"></a>
+
+### ⚙️ -Lead Simulation Script
+
+This script is designed to **simulate lead generation and assignment** in a test environment.  
+It creates fake leads, inserts them into the database, and then assigns them to sales agents automatically.  
+The explanation is organized into logical blocks.
+
+---
+
+### How to Run
+
+- Ensure the PostgreSQL database is running and accessible.
+- Make sure the virtual environment is activated and dependencies are installed.
+- Run the script directly:
+  ```bash
+  python -m src.simulator
+  ```
+
+### 🔹 Configuration & Setup
+
+- `Faker("es_ES")` – used to generate **Spanish test data** (names, emails, phone numbers).
+- `SCHEMA = "company_schema"` – defines the schema where leads will be inserted.
+- Logging is configured at **INFO** level to provide detailed visibility into the simulation.
+
+Purpose: sets up **reproducible and realistic test data** for the simulation.
+
+---
+
+### 🔹 Generating Leads
+
+Function: `generate_leads(n=5)`
+
+- Inserts `n` simulated leads into the `leads` table.
+- Each lead includes:
+  - First name and surname
+  - Unique email
+  - Phone number
+  - Random `lead_source_id` (from 1–20, matching seeded database data)
+  - `lead_status_id = 1` (represents "new")
+  - `created_at = NOW()`
+- Commits the transaction and logs success.
+- Rolls back and logs an error if insertion fails.
+
+Purpose: populate the database with **test leads** for assignment.
+
+---
+
+### 🔹 Generating a Random Number of Leads
+
+Function: `generate_random_leads()`
+
+- Randomly selects between 3 and 8 leads to generate per call.
+- Calls `generate_leads(n)` to insert them.
+- Logs the number of leads generated.
+
+Purpose: simulate **variable lead inflow** in each cycle.
+
+---
+
+### 🔹 Assigning Leads
+
+Function: `assign_leads()`
+
+- Calls `process_batch(limit=50)` from `src.assigner` to:
+  - Fetch unassigned leads
+  - Assign them to active agents
+  - Respect maximum agent load (`MAX_LOAD`)
+- Logs the completion of the assignment cycle.
+
+Purpose: **automate assignment** of generated leads to sales agents.
+
+---
+
+### 🔹 Simulation Cycle
+
+Function: `simulate_cycle()`
+
+- Combines lead generation and assignment:
+  1. Generates 3–8 new leads
+  2. Assigns them using `process_batch`
+- Logs **start and end** of each cycle with separators.
+
+Purpose: emulate a **full operational cycle** of lead creation and assignment.
+
+---
+
+### 🔹 Running the Simulation Continuously
+
+Function: `run_simulation()`
+
+- Runs `simulate_cycle()` every **30 seconds** in an infinite loop.
+- Handles `KeyboardInterrupt` gracefully, allowing the user to stop the simulation.
+- Logs each cycle and the stopping event.
+
+Purpose: provide a **continuous, automated simulation** for testing and stress-testing the lead assignment system.
+
+---
+
+✅ **Summary:**  
+These scripts are designed to **simulate real-world lead flow**, generating variable test data, assigning leads fairly, and continuously observing the system’s behavior.  
+They ensure **end-to-end testing** of lead generation, agent assignment, and logging under realistic conditions.
