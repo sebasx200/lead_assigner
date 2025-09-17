@@ -8,7 +8,7 @@ SCHEMA = "company_schema"
 MAX_LOAD = 3  # max number leads per sales_agent
 
 def fetch_unassigned_leads(conn, limit=50):
-    """Trae leads sin vendedor asignado"""
+    """Fetches leads without an assigned sales agent"""
     with conn.cursor() as cur:
         cur.execute(f"""
             SELECT l.id_lead, l.id_lead_source, ls.id_business_line
@@ -21,7 +21,7 @@ def fetch_unassigned_leads(conn, limit=50):
         return cur.fetchall()
 
 def find_active_agents(conn, business_line_id):
-    """Busca agentes activos en la línea de negocio"""
+    """Finds active agents in the business line"""
     with conn.cursor() as cur:
         cur.execute(f"""
             SELECT sa.id_sales_agent
@@ -34,7 +34,7 @@ def find_active_agents(conn, business_line_id):
         return [row[0] for row in cur.fetchall()]
 
 def get_agent_loads(conn, agent_ids):
-    """Carga actual de cada agente"""
+    """Current load of each agent"""
     if not agent_ids:
         return {}
     with conn.cursor() as cur:
@@ -50,16 +50,14 @@ def get_agent_loads(conn, agent_ids):
     return loads
 
 def assign_lead(conn, lead_id, agent_id, business_line_id):
-    """Asigna un lead a un agente y registra en tabla lead_assignments"""
+    """Assigns a lead to an agent and records it in the lead_assignments table"""
     with conn.cursor() as cur:
-        # registrar trazabilidad
         cur.execute(f"""
             INSERT INTO {SCHEMA}.lead_assignments
                 (id_lead, id_sales_agent, id_business_line, assigned_by, is_active)
             VALUES (%s, %s, %s, %s, TRUE)
         """, (lead_id, agent_id, business_line_id, "assigner_script"))
 
-        # actualizar lead con el vendedor actual
         cur.execute(f"""
             UPDATE {SCHEMA}.leads
             SET id_sales_agent = %s
@@ -78,30 +76,29 @@ def process_batch(limit=50):
         for lead_id, _, business_line_id in leads:
             agents = find_active_agents(conn, business_line_id)
             if not agents:
-                logging.warning(f"No hay agentes para lead {lead_id} en línea {business_line_id}")
+                logging.warning(f"No agents available for lead {lead_id} in business line {business_line_id}")
                 skipped_count += 1
                 continue
 
             loads = get_agent_loads(conn, agents)
 
-            # 🔑 filtrar agentes que no superan el límite
             eligible_agents = [a for a in agents if loads[a] < MAX_LOAD]
 
             if not eligible_agents:
-                logging.warning(f"Todos los agentes de la línea {business_line_id} alcanzaron el máximo ({MAX_LOAD})")
+                logging.warning(f"All agents in business line {business_line_id} have reached the maximum load ({MAX_LOAD})")
                 skipped_count += 1
                 continue
 
             chosen_agent = min(eligible_agents, key=lambda a: (loads[a], a))
             assign_lead(conn, lead_id, chosen_agent, business_line_id)
-            logging.info(f"Lead {lead_id} asignado a agente {chosen_agent} (carga actual={loads[chosen_agent]})")
+            logging.info(f"Lead {lead_id} assigned to agent {chosen_agent} (current load={loads[chosen_agent]})")
             assigned_count += 1
 
         conn.commit()
-        logging.info(f"Batch terminado: {assigned_count} asignados, {skipped_count} pendientes")
+        logging.info(f"Batch finished: {assigned_count} assigned, {skipped_count} pending")
     except Exception as e:
         conn.rollback()
-        logging.error(f"Error en la asignación: {e}")
+        logging.error(f"Error assigning lead: {e}")
         raise
     finally:
         conn.close()
@@ -109,13 +106,14 @@ def process_batch(limit=50):
 if __name__ == "__main__":
     conn = get_connection()
 
-    print("👉 Leads sin asignar:")
+    # loggin for test
+    print("👉 Unassigned leads:")
     print(fetch_unassigned_leads(conn))
 
-    print("👉 Agentes activos en línea 1:")
+    print("👉 Active agents in business line 1:")
     print(find_active_agents(conn, 1))
 
-    print("👉 Cargas de RE001 y IN001:")
+    print("👉 Loads of RE001 and IN001:")
     print(get_agent_loads(conn, ['RE001', 'IN001']))
 
     process_batch(limit=20)
