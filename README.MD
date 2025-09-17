@@ -54,6 +54,7 @@ A small system to assign incoming leads to sales agents across multiple business
    git clone <repository_url>
    cd <repository_directory>
    ```
+   or download the ZIP and extract it.
 2. **Set up the .env file:**
    Create a `.env` file in the root directory with the following content:
    ```env
