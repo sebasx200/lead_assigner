@@ -151,10 +151,6 @@ Warnings are logged for exceptional cases (no agents, max load reached), ensurin
 
 ### 🗄️ -Database Explanation
 
-### 🗄️ Database Model
-
-![Database ER Diagram](db/lead_assignment_db.png)
-
 - ### 🔹 Schema creation
 
 ```sql
@@ -377,6 +373,12 @@ This section is divided into smaller logical blocks for clarity and maintainabil
 
 ✅ **Summary:**  
 By splitting the schema into **sequences, primary keys, foreign keys, NOT NULL, and UNIQUE constraints**, the script is modular, easier to maintain, and enforces **data integrity at multiple levels**. This structure also improves readability for developers and ensures consistency during schema evolution.
+
+### Database Model
+
+![Database ER Diagram](db/lead_assignment_db.png)
+
+---
 
 <a name="lead-assignment-script"></a>
 
