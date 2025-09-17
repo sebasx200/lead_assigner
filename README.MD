@@ -506,8 +506,15 @@ The explanation is organized into logical blocks.
 - Ensure the PostgreSQL database is running and accessible.
 - Make sure the virtual environment is activated and dependencies are installed.
 - Run the script directly:
+
   ```bash
   python -m src.simulator
+  ```
+
+- To stop the simulation, use:
+
+  ```bash
+  Ctrl + C
   ```
 
 ### 🔹 Configuration & Setup
